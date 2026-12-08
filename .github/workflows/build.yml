@@ -1,0 +1,47 @@
+name: KisLicit Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Android projekt letrehozasa
+        run: |
+          flutter create --platforms=android --org hu.kislicit --project-name kislicit "$RUNNER_TEMP/kislicit"
+          cp lib/main.dart "$RUNNER_TEMP/kislicit/lib/main.dart"
+          cp pubspec.yaml "$RUNNER_TEMP/kislicit/pubspec.yaml"
+
+      - name: Csomagok telepitese
+        run: |
+          cd "$RUNNER_TEMP/kislicit"
+          flutter pub get
+
+      - name: APK elkeszitese
+        run: |
+          cd "$RUNNER_TEMP/kislicit"
+          flutter build apk --debug
+
+      - name: APK feltoltese
+        uses: actions/upload-artifact@v4
+        with:
+          name: KisLicit-Android
+          path: ${{ runner.temp }}/kislicit/build/app/outputs/flutter-apk/app-debug.apk
